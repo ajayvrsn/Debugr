@@ -1,0 +1,198 @@
+import { useState } from 'react';
+import { Check, Download, GitCompareArrows } from 'lucide-react';
+import {
+  categories,
+  severities,
+  type CodeIssue,
+  type ReviewMode,
+  type ReviewResult,
+} from '../../../../shared/review';
+import { Loading } from '../../components/layout/Loading';
+
+export function downloadReport(report: ReviewResult) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'debugr-review.json';
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function Findings({
+  path,
+  report,
+  mode,
+  busy,
+  isPull,
+  onPreview,
+}: {
+  path?: string;
+  report?: ReviewResult;
+  mode?: ReviewMode;
+  busy?: boolean;
+  isPull?: boolean;
+  onPreview?: (issue: CodeIssue) => void;
+}) {
+  const [severity, setSeverity] = useState('');
+  const [category, setCategory] = useState('');
+  const [all, setAll] = useState(!path);
+  const [copy, setCopy] = useState('');
+  const issues = report?.issues.filter(
+    (issue) =>
+      (all || issue.path === path) &&
+      (!severity || issue.severity === severity) &&
+      (!category || issue.type === category),
+  );
+  return (
+    <>
+      {busy && <Loading className="findings-status">Reviewing selected files…</Loading>}
+      {!busy && !report && (
+        <p className="findings-status">
+          {path ? 'Run Analyze or Debug to see findings here.' : 'No reviews yet.'}
+        </p>
+      )}
+      {report && (
+        <>
+          <div className="review-overview">
+            <div className="review-score">
+              <span>
+                {report.ai.status === 'complete'
+                  ? mode === 'debug'
+                    ? 'Debug score'
+                    : 'Review score'
+                  : 'Static score'}
+              </span>
+              <span>
+                <strong>{report.overallScore}</strong>
+                <span className="score-scale"> / 100</span>
+              </span>
+            </div>
+            <meter
+              className="score-meter"
+              min={0}
+              max={100}
+              low={60}
+              high={80}
+              optimum={100}
+              value={report.overallScore}
+              aria-label="Review score"
+            />
+            <p>{report.summary}</p>
+            {report.ai.status === 'unavailable' && (
+              <p role="status">Gemini was unavailable. Showing static checks.</p>
+            )}
+            {report.historyWarning && <p role="status">{report.historyWarning}</p>}
+            <button className="text-button" onClick={() => downloadReport(report)}>
+              <Download size={14} aria-hidden="true" />
+              Download report
+            </button>
+          </div>
+          <div className="review-filters">
+            <label>
+              Severity
+              <select value={severity} onChange={(event) => setSeverity(event.target.value)}>
+                <option value="">All</option>
+                {severities.map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Category
+              <select value={category} onChange={(event) => setCategory(event.target.value)}>
+                <option value="">All</option>
+                {categories.map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            </label>
+            {path && (
+              <label className="checkbox-label">
+                <input type="checkbox" checked={all} onChange={(event) => setAll(event.target.checked)} />
+                All reviewed files
+              </label>
+            )}
+          </div>
+          {issues?.length ? (
+            <ul className="finding-list">
+              {issues.map((issue) => (
+                <li className="finding" key={issue.id}>
+                  <div className="finding-meta">
+                    <span className="severity" data-severity={issue.severity}>
+                      {issue.severity}
+                    </span>
+                    <span className="finding-type">{issue.type}</span>
+                    <span className="finding-line">
+                      Line {issue.line}
+                      {issue.endLine > issue.line && `–${issue.endLine}`}
+                    </span>
+                  </div>
+                  {all && (
+                    <p>
+                      <code>{issue.path}</code>
+                    </p>
+                  )}
+                  <h3>{issue.message}</h3>
+                  <p>{issue.suggestion}</p>
+                  <p className="finding-line">
+                    {issue.source === 'static' ? 'Static rule match' : 'Unverified AI suggestion'}
+                  </p>
+                  {!!issue.relatedPaths?.length && <p>Related files {issue.relatedPaths.join(', ')}</p>}
+                  {issue.evidence && (
+                    <details className="finding-evidence">
+                      <summary>Evidence</summary>
+                      <pre>{issue.evidence}</pre>
+                    </details>
+                  )}
+                  {issue.refactoredCode !== undefined && onPreview && (
+                    <button
+                      className="text-button"
+                      onClick={() => onPreview(issue)}
+                      aria-controls="editor-content"
+                    >
+                      <GitCompareArrows size={15} aria-hidden="true" />
+                      View diff
+                    </button>
+                  )}
+                  {isPull && (
+                    <details className="finding-evidence">
+                      <summary>Preview PR comment</summary>
+                      <p>
+                        {issue.path}:{issue.line} ·{' '}
+                        {issue.source === 'ai' ? 'Unverified suggestion' : 'Static rule match'}
+                      </p>
+                      <p>
+                        {issue.message} {issue.suggestion}
+                      </p>
+                      <button
+                        className="text-button"
+                        onClick={() =>
+                          void navigator.clipboard
+                            .writeText(`${issue.path}:${issue.line}\n${issue.message}\n\n${issue.suggestion}`)
+                            .then(() => setCopy('Comment copied.'))
+                            .catch(() => setCopy('Unable to copy the comment.'))
+                        }
+                      >
+                        Copy comment
+                      </button>
+                    </details>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="findings-status">
+              <Check size={16} aria-hidden="true" />
+              {report.issues.length ? 'No findings match these filters.' : 'No findings in this review.'}
+            </p>
+          )}
+          {copy && (
+            <p className="findings-status" role="status">
+              {copy}
+            </p>
+          )}
+        </>
+      )}
+    </>
+  );
+}

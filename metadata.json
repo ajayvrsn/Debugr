@@ -1,5 +1,5 @@
 {
   "name": "Debugr",
-  "description": "Production-grade AI Code Reviewer with real-time analysis, security detection, and interactive diff visualization.",
+  "description": "Repository-aware code review with static analysis, optional Gemini suggestions, and interactive patch previews.",
   "requestFramePermissions": []
 }

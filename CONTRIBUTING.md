@@ -11,20 +11,20 @@ This project is committed to providing a welcoming and inclusive environment for
 1. Fork the repository
 2. Clone your fork: `git clone https://github.com/your-username/debugr.git`
 3. Create a branch: `git checkout -b feature/your-feature-name`
-4. Install dependencies: `npm install`
+4. Install dependencies: `npm ci`
 
 ## Development Setup
 
-1. Copy `.env.example` to `.env.local` and add your credentials
-2. Start the development server: `npm run dev`
-3. Run type checks: `npm run lint`
+1. Copy `.env.example` to `.env` and configure a development database.
+2. Run the migrations with `npm run db:migrate`.
+3. Start the development server with `npm run dev`.
 
 ## Making Changes
 
 1. Keep commits logical and descriptive
 2. Follow the existing code style and conventions
 3. Test your changes thoroughly
-4. Ensure TypeScript types are correct: `npm run lint`
+4. Run `npm run format:check`, `npm run lint`, `npm run typecheck`, and `npm test`.
 
 ## Commit Message Guidelines
 
@@ -58,11 +58,11 @@ This project is committed to providing a welcoming and inclusive environment for
 
 ## Project Structure
 
-- `src/` - Frontend React components
-- `server.ts` - Backend Node.js/Express server
-- `db.ts` - Database configuration and queries
-- `src/services/` - Business logic and API services
-- `src/components/` - Reusable React components
+- `client/src/` contains the React application and browser services.
+- `server/` contains Express, feature modules, database access and provider integrations.
+- `shared/` contains public contracts and limits.
+- `database/migrations/` contains the versioned PostgreSQL schema.
+- `tests/` contains automated checks and the evaluation harness.
 
 ## Questions?
 

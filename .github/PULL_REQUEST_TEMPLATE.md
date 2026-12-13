@@ -31,5 +31,5 @@ Add any relevant screenshots here.
 - [ ] I have performed a self-review of my own code
 - [ ] I have commented my code, particularly in hard-to-understand areas
 - [ ] I have made corresponding changes to the documentation
-- [ ] The TypeScript linter passes without errors (`npm run lint`)
+- [ ] ESLint and TypeScript checks pass (`npm run lint` and `npm run typecheck`)
 - [ ] I have tested my changes thoroughly
