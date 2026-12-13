@@ -4,17 +4,26 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "tsx server.ts",
+    "dev": "node --experimental-strip-types server/index.ts",
     "build": "npm run build:client && npm run build:server",
     "build:client": "vite build",
-    "build:server": "esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=build/server.js",
+    "build:server": "esbuild server/index.ts server/app.ts --bundle --platform=node --format=esm --packages=external --outdir=build",
     "preview": "npm start",
     "clean": "node -e \"const fs = require('node:fs'); for (const dir of ['dist', 'build']) fs.rmSync(dir, { recursive: true, force: true })\"",
-    "lint": "tsc --noEmit",
-    "start": "node build/server.js"
+    "lint": "eslint .",
+    "start": "node build/index.js",
+    "typecheck": "tsc -p tsconfig.client.json && tsc -p tsconfig.server.json",
+    "format:check": "prettier --check \"{client,server,shared,scripts,api,tests}/**/*.{js,ts,tsx}\" \"*.{ts,mjs,json}\"",
+    "format": "prettier --write \"{client,server,shared,scripts,api,tests}/**/*.{js,ts,tsx}\" \"*.{ts,mjs,json}\"",
+    "db:migrate": "node --experimental-strip-types scripts/migrate.ts",
+    "db:prune": "node --experimental-strip-types scripts/prune.ts",
+    "test": "node --experimental-strip-types --test tests/unit/*.test.ts tests/integration/*.test.ts",
+    "test:unit": "node --experimental-strip-types --test tests/unit/*.test.ts",
+    "test:integration": "node --experimental-strip-types --test tests/integration/*.test.ts",
+    "test:e2e": "playwright test",
+    "evaluate": "node --experimental-strip-types tests/evaluations/run.ts"
   },
   "dependencies": {
-    "@google/genai": "^1.29.0",
     "@tailwindcss/vite": "^4.1.14",
     "@types/bcrypt": "^6.0.0",
     "@types/cookie-parser": "^1.4.10",
@@ -24,30 +33,41 @@
     "@types/react-syntax-highlighter": "^15.5.13",
     "@vitejs/plugin-react": "^5.0.4",
     "bcrypt": "^6.0.0",
-    "clsx": "^2.1.1",
     "cookie-parser": "^1.4.7",
     "diff": "^8.0.4",
     "dotenv": "^17.4.1",
     "esbuild": "^0.28.0",
-    "express": "^4.22.1",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "ignore": "^7.0.17",
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^0.546.0",
-    "motion": "^12.23.24",
     "pg": "^8.20.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-dropzone": "^15.0.0",
-    "react-syntax-highlighter": "^16.1.1",
-    "tailwind-merge": "^3.5.0",
-    "vite": "^6.2.0"
+    "react-syntax-highlighter": "^16.1.2",
+    "typescript": "~5.8.2",
+    "yauzl": "^3.4.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/express": "^4.17.25",
+    "@electric-sql/pglite": "^0.6.3",
+    "@playwright/test": "^1.66.0",
+    "@types/express": "^5.0.6",
     "@types/node": "^22.14.0",
-    "autoprefixer": "^10.4.21",
+    "@types/react-dom": "^19.3.0",
+    "@types/yauzl": "^3.4.0",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.2",
     "tailwindcss": "^4.1.14",
-    "tsx": "^4.21.0",
-    "typescript": "~5.8.2",
-    "vite": "^6.2.0"
+    "typescript-eslint": "^8.75.0",
+    "vite": "^7.3.8"
+  },
+  "engines": {
+    "node": "^22.13.0 || >=24.0.0"
+  },
+  "overrides": {
+    "source-map-js": "^1.3.0"
   }
 }
