@@ -1,130 +1,104 @@
 # Debugr
 
-Debugr is an AI-assisted code review and debugging workspace powered by Google Gemini. It gives developers a focused place to upload source files, inspect potential problems, and compare suggested corrections without leaving the browser.
+Debugr is a repository-aware code review and debugging workspace. It helps developers inspect potential defects, understand related code, and compare proposed edits before changing their source.
 
-The application is designed for an interactive review loop: choose a file, run an analysis, inspect the findings, and open a generated refactor in a code diff view. Debugr complements traditional tests and linters by explaining likely bugs and risks in the context of the code being reviewed.
+## Features
 
-## What it does
+- Sign in with email and password or Google. Paste code, drop individual files, upload a ZIP, or import a public GitHub repository. Authorized GitHub imports and pull request review are optional.
+- Run **Analyze** for a broad review or **Debug** for functional issues. Select related files as context and review up to ten targets in a request. Pull request review prioritizes added lines when GitHub supplies a usable diff.
+- Inspect static rule matches and unverified Gemini suggestions. Filter by severity, category or file, inspect evidence, preview and copy anchored edits, and download JSON reports.
+- Enable server-side review history or remember a workspace in the current browser. Both settings are off by default.
 
-- **Authenticated workspace**: Register with an email and password or sign in with Google OAuth.
-- **Local file review**: Upload source files or drag them into the workspace. File contents are loaded into the current browser session for review.
-- **AI analysis**: Check for bugs, security vulnerabilities, style concerns, and performance bottlenecks. Each finding includes a line number, severity, explanation, and recommendation.
-- **Deep debugging**: Focus an investigation on functional bugs, logical errors, runtime failures, and edge cases.
-- **Refactor previews**: Open a suggested replacement in an inline diff view so the original code can be compared with the proposed change.
-- **Multi-file workspace**: Keep several uploaded files available in the sidebar and switch between them while working.
-- **Configurable review behavior**: Settings can prepare a low-severity style refactor preview after analysis and enable deeper debugging.
+## Architecture
 
-## How a review works
+React, TypeScript, Vite and Tailwind CSS power the workspace. Express serves the API, PostgreSQL stores accounts and optional review history, and Gemini augments local TypeScript AST analysis. The same Express application runs locally and in a Vercel Node.js Function.
 
-1. Create an account or sign in.
-2. Upload a code file from the workspace sidebar.
-3. Select **Analyze** for a broad quality and security review, or **Debug** for a bug-focused investigation.
-4. Read the structured findings in the review panel, including severity and affected line.
-5. Select a finding with a proposed refactor to inspect the original and modified code in the diff viewer.
-
-## Technology
-
-- React 19 and TypeScript for the client application
-- Vite for client development and bundling
-- Express for the API server and production static-file serving
-- Google Gemini for structured code analysis and debugging responses
-- PostgreSQL for user accounts and authentication data
-- JWT-based sessions stored in HTTP-only cookies
-- Tailwind CSS, Motion, Lucide, and React Syntax Highlighter for the interface
-
-## Project structure
+```mermaid
+flowchart LR
+  Browser["React workspace"] --> API["Express API"]
+  API --> DB["PostgreSQL / Supabase"]
+  API --> GitHub["GitHub REST API"]
+  API --> OAuth["Google OAuth"]
+  API --> Pipeline["Filter and redact → AST and rules → ranked excerpts"]
+  Pipeline --> Gemini["Gemini structured output"]
+  Pipeline --> Report["Validated and deduplicated report"]
+  Gemini --> Report
+  Report --> Browser
+```
 
 ```text
-src/
-  components/       Editor, diff viewer, review panel, sidebar, auth, and settings UI
-  services/         Browser API client and Gemini integration types
-  App.tsx           Authenticated workspace and review workflow
-server.ts           Express server, authentication, and analysis endpoints
-db.ts               PostgreSQL connection and user table initialization
-api/index.js        Vercel serverless entry point
+client/src/          UI, browser services and workspace features
+server/              API composition, configuration, modules and integrations
+shared/              Public contracts and limits
+database/migrations/ Versioned PostgreSQL schema
+scripts/             Migration and retention commands
+api/                 Vercel function entry point
+tests/               Unit, integration, browser and evaluation suites
+docs/                Architecture audit and evaluation methodology
 ```
 
-## Getting started
+## Local setup
 
-### Prerequisites
-
-- Node.js 22.12 or newer
-- npm
-- A PostgreSQL database, such as a Supabase PostgreSQL project
-- A Google Gemini API key
-
-### Install dependencies
+Use Node.js 22.13 or newer in the Node 22 series, or Node 24 and later. Provision a PostgreSQL database and copy `.env.example` to `.env` before running these commands.
 
 ```bash
-npm install
-```
-
-### Configure environment variables
-
-Create a `.env` file in the project root. The server reads these values at startup:
-
-```env
-GEMINI_API_KEY=your_gemini_api_key
-DATABASE_URL=postgresql://user:password@host:5432/database
-JWT_SECRET=replace_with_a_long_random_secret
-PORT=3000
-NODE_ENV=development
-```
-
-Google sign-in is optional. To enable it, also configure the OAuth client and callback URL:
-
-```env
-GOOGLE_CLIENT_ID=your_google_client_id
-GOOGLE_CLIENT_SECRET=your_google_client_secret
-APP_URL=http://localhost:3000
-```
-
-The application creates the `users` table when it first needs PostgreSQL. For a Supabase database on an IPv4-only network, use the session pooler connection string. To configure a custom root certificate, add `sslmode=verify-full` and `sslrootcert` to `DATABASE_URL`. Set `GEMINI_MODEL` to override the default `gemini-3.6-flash`. Never commit `.env` files or API keys to the repository.
-
-### Run the development server
-
-```bash
+npm ci
+npm run db:migrate
 npm run dev
 ```
 
-Open `http://localhost:3000` in a browser. The development server runs Express and Vite together.
+Open the origin configured in `APP_URL`, which defaults to `http://localhost:3000`.
 
-## Available scripts
-
-| Command | Purpose |
+| Setting | Use |
 | --- | --- |
-| `npm run dev` | Start the development server with Vite middleware |
-| `npm run lint` | Run the TypeScript compiler without emitting files |
-| `npm run build` | Build the client and bundled production server |
-| `npm run preview` | Preview the production build with its API locally |
-| `npm run start` | Start the bundled production server |
-| `npm run clean` | Remove the client and server build directories |
+| `DATABASE_URL` | PostgreSQL connection string for API traffic |
+| `MIGRATION_DATABASE_URL` | Optional direct or session-pool connection for schema migrations |
+| `JWT_SECRET` | Signing key. Use a randomly generated secret with at least 32 bytes in production |
+| `APP_URL`, `PORT` | Canonical public origin and local listening port |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional pair for Google OAuth. Register `<APP_URL>/auth/callback` with Google |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional pair for AI review. Choose a model with structured-output support available to your account. Static review works with both unset |
+| `GEMINI_TIMEOUT_MS`, `GEMINI_CONTEXT_BUDGET` | Per-attempt timeout and conservative budget in encoded context bytes |
+| `GITHUB_PUBLIC_TOKEN` | Optional server-held read credential for higher public GitHub API quota and public PR selection |
+| `ENABLE_GITHUB_AUTHORIZATION` | Set to `true` to accept a user-supplied GitHub token for that request |
+| `DB_POOL_MAX`, `REVIEW_DAILY_LIMIT`, `REVIEW_RETENTION_DAYS` | Per-instance pool size, daily review count, and saved report retention |
+| `TRUST_PROXY_HOPS` | Set only to match a controlled reverse-proxy topology. Defaults to one on Vercel and zero locally |
 
-## API endpoints
+Keep server settings out of `VITE_*` variables. Consult the provider docs for available models and OAuth redirect configuration. [Gemini structured output](https://ai.google.dev/gemini-api/docs/structured-output) · [Google OAuth](https://developers.google.com/identity/protocols/oauth2/web-server)
 
-The API is served by the same Express application as the development client.
+## Deployment and database upgrades
 
-- `POST /api/auth/register` - Create an account
-- `POST /api/auth/login` - Sign in with email and password
-- `POST /api/auth/logout` - End the current session
-- `GET /api/auth/me` - Return the current authenticated user
-- `GET /api/auth/external/url` - Create the Google OAuth URL
-- `POST /api/analyze` - Analyze a source file with Gemini
-- `POST /api/debug` - Debug a source file with Gemini
-- `GET /api/debug/health` - Check whether PostgreSQL is ready
+The migration runner uses a transaction and records applied versions. It retains existing account records. Apply the migrations before deploying V2 and then sign in again to create a revocable session. For a Supabase deployment, use a direct connection or session pooler for migrations. Use the transaction pooler for Vercel API traffic with unnamed queries and a small application pool. Configure the application database role to access the tables through PostgreSQL. The migrations enable RLS without public access policies. [Supabase serverless database connections](https://supabase.com/docs/guides/database/connecting-to-postgres/serverless-drivers)
 
-The analysis and debugging endpoints require an authenticated session.
+Set the environment variables in Vercel with the production HTTPS origin as `APP_URL`. The build publishes `dist/` and packages `build/app.js` with the function. The rewrites forward `/api/*` and `/auth/callback` to Express. Check `GET /api/health` for process readiness and `GET /api/health/ready` for the migrated database. [Vercel Functions limits](https://vercel.com/docs/functions/limitations)
 
-## Production deployment
+For a local production build, run `npm run build` and `npm start`. Schedule `npm run db:prune` daily against your deployment database, or use an equivalent scheduled PostgreSQL job. Expired records are excluded from history and authentication immediately. Physical removal occurs when cleanup runs.
 
-Build the application before starting it in production:
+For authorized GitHub access, use a fine-grained credential scoped to the selected repositories. Grant **Contents: read** and **Pull requests: read** when reviewing PRs. Debugr displays proposed comments and lets the user copy them. [GitHub REST fine-grained permissions](https://docs.github.com/en/rest/authentication/permissions-required-for-fine-grained-personal-access-tokens)
 
-```bash
-npm run build
-npm run start
-```
+## Testing and evaluation
 
-The repository also includes Vercel configuration in `vercel.json`. Set all required environment variables in the deployment provider, including `DATABASE_URL`, `GEMINI_API_KEY`, and a strong `JWT_SECRET`. Set `APP_URL` to your public HTTPS origin when deploying behind a TLS-terminating proxy. Configure the Google OAuth callback as `<APP_URL>/auth/callback` when Google sign-in is enabled.
+| Command | Checks |
+| --- | --- |
+| `npm run format:check` | Prettier check for TypeScript, JavaScript and root configuration |
+| `npm run lint` | ESLint, including browser import restrictions |
+| `npm run typecheck` | Strict browser and server TypeScript checks |
+| `npm test` | Unit and HTTP integration tests using isolated PostgreSQL and mocked external services. Set `TEST_DATABASE_URL` to a disposable PostgreSQL database to test concurrency across two driver pools |
+| `npm run build` | Browser assets and both server entry points |
+| `npx playwright install chromium`, then `npm run test:e2e` | Chromium workspace tests against the built client and isolated API |
+| `npm audit --audit-level=high` | Dependency vulnerability check |
+| `npm run evaluate` | Repeatable Gemini fixture, static-only and hybrid comparison |
+
+The evaluation uses eight original synthetic examples. To run an optional live comparison for two cases, use `npm run evaluate -- --live --cases=2`. [Evaluation results and methodology](docs/EVALUATION.md)
+
+## Security, privacy and scope
+
+- Sessions use HTTP-only SameSite cookies and server-side revocation. API mutations require the Debugr request header and enforce the configured origin. PostgreSQL shares limits across function instances.
+- Importing validates GitHub addresses, caps pre- and post-decompression sizes, filters generated and sensitive paths, and ignores binary files. Repository hooks, scripts, dependencies and build commands are never executed.
+- Gemini receives bounded excerpts through a fixed endpoint. Secret detection is heuristic. Review source for sensitive data before submission. Review history stores metadata and findings. Evidence, patches and source files stay out of stored reports. A remembered workspace explicitly stores source and PR diffs in the current browser.
+- Each workspace supports up to 40 files, 64 KiB per file and 512 KiB total source. ZIP uploads have a 2 MiB request limit and a 12 MiB expanded ceiling. For larger projects, import GitHub directories or smaller ZIP archives in batches. PR listing shows up to 30 open PRs and reads at most the first 100 changed files.
+- The dependency graph is syntactic and covers JavaScript and TypeScript. Other languages retain text review and can use Gemini. Static findings identify matching source patterns. Suggested edits are checked against original lines and require a developer to inspect and copy them.
+
+Future work includes a GitHub App authorization flow, higher-coverage language analysis, and durable review resumption for large repositories. [V1 architecture audit](docs/ARCHITECTURE_AUDIT.md) · [HTTP API contracts](docs/API.md)
 
 ## License
 
