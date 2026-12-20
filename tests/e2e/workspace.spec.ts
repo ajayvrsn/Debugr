@@ -35,7 +35,9 @@ test('register, review pasted code, filter findings, inspect a patch and sign in
   await page.getByLabel('File name').fill('app.ts');
   await page.getByLabel('Source code').fill(`${mockPatchCode}\ndebugger;`);
   await page.getByRole('button', { name: 'Add to workspace' }).click();
-  await page.getByRole('button', { name: 'Analyze' }).click();
+  await page.getByRole('button', { name: 'Analyze' }).focus();
+  await page.keyboard.press('Control+Enter');
+  await expect(page.getByText('Review score', { exact: true })).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'Prefer block scoping for the declaration.' }),
   ).toBeVisible();
@@ -74,6 +76,17 @@ test('register, review pasted code, filter findings, inspect a patch and sign in
   await page.getByLabel('Severity').selectOption('low');
   await page.getByRole('button', { name: 'View diff' }).click();
   await expect(page.getByRole('region', { name: 'Refactor diff' })).toContainText('const total = 2;');
+  await search.focus();
+  const handled = await search.evaluate(
+    (input) =>
+      !input.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }),
+      ),
+  );
+  expect(handled).toBe(false);
+  await page.getByRole('button', { name: 'Debug', exact: true }).focus();
+  await page.keyboard.press('Meta+Shift+Enter');
+  await expect(page.getByText('Debug score', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Import repository' }).click();
   await page.getByLabel('ZIP archive').setInputFiles({
     name: 'test.zip',

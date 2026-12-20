@@ -51,11 +51,19 @@ export function EditorPane({
           <button
             className="button button-primary"
             disabled={!file || reviewing}
+            aria-keyshortcuts="Control+Enter Meta+Enter"
+            title="Analyze (Ctrl or ⌘ + Enter)"
             onClick={() => onAnalyze('analyze')}
           >
             {busy === 'analyze' && <Loader2 className="spinner" size={14} aria-hidden="true" />}Analyze
           </button>
-          <button className="button" disabled={!file || reviewing} onClick={() => onAnalyze('debug')}>
+          <button
+            className="button"
+            disabled={!file || reviewing}
+            aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
+            title="Debug (Ctrl or ⌘ + Shift + Enter)"
+            onClick={() => onAnalyze('debug')}
+          >
             {busy === 'debug' && <Loader2 className="spinner" size={14} aria-hidden="true" />}Debug
           </button>
           {reviewing ? (

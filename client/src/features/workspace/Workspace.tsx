@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { History, LogOut, Settings } from 'lucide-react';
 import { useDropzone } from 'react-dropzone';
 import { getLanguage } from '../../../../shared/files';
@@ -75,6 +75,31 @@ export function Workspace({ user, signOut }: { user: User; signOut: () => Promis
       : [activeFile];
     void review.run(activeFile, workspace.related, targets, mode, settings);
   }
+  useEffect(() => {
+    if (!activeFile || modal || review.busy) return;
+    function handleShortcut(event: KeyboardEvent) {
+      if (
+        event.key !== 'Enter' ||
+        !(event.ctrlKey || event.metaKey) ||
+        event.altKey ||
+        event.defaultPrevented ||
+        event.repeat ||
+        event.isComposing
+      )
+        return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target.closest('input, textarea, select, [role="textbox"]'))
+      )
+        return;
+      event.preventDefault();
+      run(event.shiftKey ? 'debug' : 'analyze');
+    }
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  });
+
   function preview(issue: CodeIssue) {
     if (!current) return;
     const file = workspace.related.find((item) => item.path === issue.path);
