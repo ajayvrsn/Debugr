@@ -122,7 +122,23 @@ test('register, review pasted code, filter findings, inspect a patch and sign in
     ]),
   });
   await expect(page.getByText('Imported 2 files from repo.')).toBeVisible();
+  const fileSearch = page.getByRole('searchbox', { name: 'Find workspace files' });
+  const first = page.getByLabel('Select src/first.ts for review context');
+  await first.uncheck();
+  await page.locator('summary').filter({ hasText: /^src$/ }).click();
+  await fileSearch.fill(' SRC/SEC ');
+  await expect(page.getByText('1 of 3 files')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'src/first.ts' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'first.ts', exact: true })).toBeHidden();
   await page.getByRole('button', { name: 'second.ts', exact: true }).click();
+  await fileSearch.fill('missing.js');
+  await expect(page.getByText('No matching files')).toBeVisible();
+  await fileSearch.press('Escape');
+  await expect(first).not.toBeChecked();
+  await fileSearch.fill('repo');
+  await expect(page.getByText('2 of 3 files')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(fileSearch).toHaveValue('');
   await expect(page.getByRole('heading', { name: 'src/second.ts' })).toBeVisible();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByLabel('Email').fill('qa@example.test');
