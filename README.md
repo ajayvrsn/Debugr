@@ -8,6 +8,7 @@ Debugr is a repository-aware code review and debugging workspace. It helps devel
 - Run **Analyze** for a broad review or **Debug** for functional issues. Select related files as context and review up to ten targets in a request. Pull request review prioritizes added lines when GitHub supplies a usable diff.
 - Press **Ctrl+Enter** (macOS **⌘+Enter**) to analyze the active file. Add **Shift** to debug it. Shortcuts pause while typing in a field, using a dialog or running a review.
 - Search findings by file path, message or suggestion in a live or saved review. Combine the search with severity and category filters. **Clear filters** keeps your file selection, and downloads include all findings.
+- Use **Copy visible findings** to share only the current matches as plain text, including file locations, severity, source and suggestions.
 - Download a review as JSON or Markdown. The Markdown version lists locations, messages and suggestions without source evidence or patch bodies.
 - Inspect evidence for static rule matches and unverified Gemini suggestions, then preview and copy anchored edits.
 - Enable server-side review history or remember a workspace in the current browser. Both settings are off by default.

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Check, Download, GitCompareArrows } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, Copy, Download, GitCompareArrows } from 'lucide-react';
 import {
   categories,
   severities,
@@ -19,6 +19,16 @@ export function downloadReport(report: ReviewResult, format: 'json' | 'md' = 'js
   link.download = 'debugr-review.' + format;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function findingText(issue: CodeIssue) {
+  const range = issue.endLine > issue.line ? `${issue.line}–${issue.endLine}` : issue.line;
+  const source = issue.source === 'static' ? 'Static rule match' : 'Unverified AI suggestion';
+  return [
+    `${issue.path}:${range} · ${issue.severity} · ${issue.type} · ${source}`,
+    issue.message,
+    issue.suggestion,
+  ].join('\n');
 }
 
 export function Findings({
@@ -41,6 +51,20 @@ export function Findings({
   const [search, setSearch] = useState('');
   const [all, setAll] = useState(!path);
   const [copy, setCopy] = useState('');
+  const [copyStatus, setCopyStatus] = useState('');
+  useEffect(() => {
+    setCopyStatus('');
+    setCopy('');
+  }, [report]);
+
+  async function copyVisible(visible: CodeIssue[]) {
+    try {
+      await navigator.clipboard.writeText(visible.map(findingText).join('\n\n'));
+      setCopyStatus(visible.length === 1 ? 'Copied 1 finding.' : `Copied ${visible.length} findings.`);
+    } catch {
+      setCopyStatus('Unable to copy findings. Check your clipboard permissions.');
+    }
+  }
   const query = search.trim().toLowerCase();
   const issues = report?.issues.filter(
     (issue) =>
@@ -100,7 +124,7 @@ export function Findings({
               </button>
             </div>
           </div>
-          <div className="review-filters">
+          <div className="review-filters" onChange={() => setCopyStatus('')}>
             <label className="finding-search">
               Search findings
               <input
@@ -142,6 +166,7 @@ export function Findings({
                 <button
                   className="text-button"
                   onClick={() => {
+                    setCopyStatus('');
                     setSearch('');
                     setSeverity('');
                     setCategory('');
@@ -150,6 +175,16 @@ export function Findings({
                   Clear filters
                 </button>
               )}
+            </div>
+            <div className="copy-findings">
+              <button
+                className="text-button"
+                disabled={!issues?.length}
+                onClick={() => issues && void copyVisible(issues)}
+              >
+                <Copy size={14} aria-hidden="true" /> Copy visible findings
+              </button>
+              <span role="status">{copyStatus}</span>
             </div>
           </div>
           {issues?.length ? (
