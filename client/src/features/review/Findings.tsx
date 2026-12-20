@@ -35,13 +35,17 @@ export function Findings({
 }) {
   const [severity, setSeverity] = useState('');
   const [category, setCategory] = useState('');
+  const [search, setSearch] = useState('');
   const [all, setAll] = useState(!path);
   const [copy, setCopy] = useState('');
+  const query = search.trim().toLowerCase();
   const issues = report?.issues.filter(
     (issue) =>
       (all || issue.path === path) &&
       (!severity || issue.severity === severity) &&
-      (!category || issue.type === category),
+      (!category || issue.type === category) &&
+      (!query ||
+        [issue.path, issue.message, issue.suggestion].some((text) => text.toLowerCase().includes(query))),
   );
   return (
     <>
@@ -88,6 +92,15 @@ export function Findings({
             </button>
           </div>
           <div className="review-filters">
+            <label className="finding-search">
+              Search findings
+              <input
+                type="search"
+                placeholder="File, message or suggestion"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </label>
             <label>
               Severity
               <select value={severity} onChange={(event) => setSeverity(event.target.value)}>
@@ -112,6 +125,23 @@ export function Findings({
                 All reviewed files
               </label>
             )}
+            <div className="finding-filter-summary">
+              <span role="status">
+                Showing {issues?.length} of {report.issues.length}
+              </span>
+              {(search || severity || category) && (
+                <button
+                  className="text-button"
+                  onClick={() => {
+                    setSearch('');
+                    setSeverity('');
+                    setCategory('');
+                  }}
+                >
+                  Clear filters
+                </button>
+              )}
+            </div>
           </div>
           {issues?.length ? (
             <ul className="finding-list">

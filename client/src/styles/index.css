@@ -33,7 +33,7 @@ button:disabled { cursor: default; }
 .workspace-notice { margin: 0; padding: 8px 16px; background: var(--accent-soft); color: var(--ink); }
 .workspace-notice[role="status"] { display: flex; gap: 8px; align-items: center; }
 .workspace-dialog .settings-content { max-height: min(80vh, 740px); overflow: auto; }
-.workspace-dialog textarea, .workspace-dialog select, .review-filters select {
+.workspace-dialog textarea, .workspace-dialog select, .review-filters select, .finding-search input {
   border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); color: var(--ink);
   padding: 6px 8px; width: 100%;
 }
@@ -46,7 +46,11 @@ button:disabled { cursor: default; }
 .explorer-groups details > .file-list { margin-inline-start: 8px; }
 .include-file { flex: 0 0 auto; margin-inline-start: 6px; accent-color: var(--accent); }
 .review-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; margin: 10px 0; }
+.findings-body .review-filters { margin: 12px 19px; }
 .review-filters label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+.finding-search, .finding-filter-summary { grid-column: 1 / -1; }
+.finding-search input { min-width: 0; }
+.finding-filter-summary { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); }
 .review-filters .checkbox-label { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; }
 .checkbox-label input { accent-color: var(--accent); }
 .finding-evidence { margin: 5px 0; }
