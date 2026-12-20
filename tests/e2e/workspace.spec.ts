@@ -131,6 +131,40 @@ test('register, review pasted code, filter findings, inspect a patch and sign in
   await expect(page.getByRole('heading', { name: 'Editor' })).toBeVisible();
 });
 
+test('searches saved reviews and clears an empty result', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('History QA');
+  await page.getByLabel('Email').fill('history@example.test');
+  await page.getByLabel('Password').fill('isolated password');
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('switch', { name: 'Save review history' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Paste code' }).click();
+  await page.getByLabel('File name').fill('app.ts');
+  await page.getByLabel('Source code').fill(mockPatchCode);
+  await page.getByRole('button', { name: 'Add to workspace' }).click();
+  await page.getByRole('button', { name: 'Analyze' }).click();
+  await expect(page.getByText('Review score', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Review history' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Review history' });
+  const input = dialog.getByRole('searchbox');
+  const entry = dialog.getByRole('button', { name: /analyze/ });
+  await expect(entry).toBeVisible();
+  await input.fill('missing.ts');
+  await input.press('Enter');
+  await expect(dialog.getByText('No saved reviews match your search.')).toBeVisible();
+  await input.fill('APP.TS');
+  await input.press('Enter');
+  await entry.click();
+  await dialog.getByRole('button', { name: 'Back to history' }).click();
+  await expect(input).toHaveValue('APP.TS');
+  await dialog.getByRole('button', { name: 'Clear', exact: true }).click();
+  await expect(input).toHaveValue('');
+  await expect(entry).toBeVisible();
+});
+
 test('a mobile workspace can opt into browser persistence and clear the saved copy', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');

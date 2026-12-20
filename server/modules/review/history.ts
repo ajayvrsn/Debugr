@@ -21,15 +21,23 @@ export function createHistory(db: Database) {
         )
       ).rows[0].id;
     },
-    async list(userId: number, before: number | null, limit: number) {
+    async list(userId: number, before: number | null, limit: number, search = '') {
       const { rows } = await db.query<HistoryEntry>(
         `
         SELECT id, created_at AS "createdAt", mode, report->>'summary' AS summary,
         jsonb_array_length(report->'issues') AS count
         FROM reviews WHERE user_id = $1 AND expires_at > NOW() AND ($2::integer IS NULL OR id < $2)
+        AND (
+          $4::text = '' OR strpos(lower(mode), lower($4)) > 0
+          OR strpos(lower(report->>'summary'), lower($4)) > 0
+          OR EXISTS (
+            SELECT 1 FROM jsonb_array_elements(report->'issues') AS finding
+            WHERE strpos(lower(finding->>'path'), lower($4)) > 0
+          )
+        )
         ORDER BY id DESC LIMIT $3
       `,
-        [userId, before, limit + 1],
+        [userId, before, limit + 1, search],
       );
       const items = rows.slice(0, limit);
       return { items, next: rows.length > limit ? items.at(-1)?.id : undefined };

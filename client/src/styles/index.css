@@ -57,6 +57,10 @@ button:disabled { cursor: default; }
 .finding-evidence { margin: 5px 0; }
 .finding-evidence summary { cursor: pointer; color: var(--accent); }
 .finding-evidence pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.45 var(--mono); }
+.history-search { display: flex; align-items: center; gap: 8px; margin-block: 12px; flex-wrap: wrap; }
+.history-search input { flex: 1 1 180px; min-width: 0; border: 1px solid var(--line-strong); padding: 7px 9px; border-radius: var(--radius); }
+.history-query, .history-summary { display: block; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.history-list .text-button { text-align: left; min-width: 0; overflow-wrap: anywhere; }
 .history-list { display: grid; gap: 8px; }
 .history-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .diff-preview { min-height: 0; height: 100%; display: flex; flex-direction: column; }
