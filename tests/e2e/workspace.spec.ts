@@ -51,6 +51,29 @@ test('register, review pasted code, filter findings, inspect a patch and sign in
   ).toBeHidden();
   await search.fill('declare total');
   await expect(page.getByText('Showing 1 of 2')).toBeVisible();
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (value: string) => {
+          document.body.dataset.copied = value;
+        },
+      },
+    });
+  });
+  const copy = page.getByRole('button', { name: 'Copy visible findings' });
+  await copy.click();
+  await expect(page.getByText('Copied 1 finding.')).toBeVisible();
+  const copied = await page.locator('body').getAttribute('data-copied');
+  expect(copied).toContain('app.ts:1 · low · style · Unverified AI suggestion');
+  expect(copied).toContain('Declare total with const.');
+  expect(copied).not.toContain('debugger');
+  expect(copied).not.toContain('var total = 2;');
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined });
+  });
+  await copy.click();
+  await expect(page.getByText(/Unable to copy findings/)).toBeVisible();
   const reportDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download report' }).click();
   const download = await reportDownload;
@@ -67,6 +90,8 @@ test('register, review pasted code, filter findings, inspect a patch and sign in
   expect(reportText).not.toContain('var total = 2;');
   await page.getByLabel('Severity').selectOption('high');
   await expect(page.getByText('No findings match these filters.')).toBeVisible();
+  await expect(copy).toBeDisabled();
+  await expect(page.getByText(/Unable to copy findings/)).toBeHidden();
   await page.getByLabel('Category').selectOption('bug');
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(search).toHaveValue('');
