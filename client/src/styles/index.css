@@ -198,6 +198,7 @@ button:disabled { cursor: default; }
 .findings-status svg { flex: none; color: var(--accent); }
 .review-overview { padding: 18px 19px; border-bottom: 1px solid var(--line); }
 .review-overview p { margin-top: 13px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.report-downloads { display: flex; gap: 6px 14px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; }
 .review-score { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
 .review-score strong { font-size: 20px; font-weight: 630; font-variant-numeric: tabular-nums; }
 .score-scale { color: var(--muted); font-size: 11px; }
