@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test as base } from '@playwright/test';
 import { mockPatchCode, zipFixture } from '../fixtures/support.ts';
 import { startBrowserFixture } from './server.ts';
@@ -32,17 +33,35 @@ test('register, review pasted code, filter findings, inspect a patch and sign in
   await expect(page.getByRole('heading', { name: 'Editor' })).toBeVisible();
   await page.getByRole('button', { name: 'Paste code' }).click();
   await page.getByLabel('File name').fill('app.ts');
-  await page.getByLabel('Source code').fill(mockPatchCode);
+  await page.getByLabel('Source code').fill(`${mockPatchCode}\ndebugger;`);
   await page.getByRole('button', { name: 'Add to workspace' }).click();
   await page.getByRole('button', { name: 'Analyze' }).click();
   await expect(
     page.getByRole('heading', { name: 'Prefer block scoping for the declaration.' }),
   ).toBeVisible();
+  const search = page.getByRole('searchbox', { name: 'Search findings' });
+  await search.fill('  APP.TS ');
+  await expect(page.getByText('Showing 2 of 2')).toBeVisible();
+  await search.fill('BLOCK SCOPING');
+  await expect(page.getByText('Showing 1 of 2')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'A debugger statement remains in the source.' }),
+  ).toBeHidden();
+  await search.fill('declare total');
+  await expect(page.getByText('Showing 1 of 2')).toBeVisible();
   const reportDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download report' }).click();
-  expect((await reportDownload).suggestedFilename()).toBe('debugr-review.json');
+  const download = await reportDownload;
+  expect(download.suggestedFilename()).toBe('debugr-review.json');
+  expect(JSON.parse(await readFile(await download.path(), 'utf8')).issues).toHaveLength(2);
   await page.getByLabel('Severity').selectOption('high');
   await expect(page.getByText('No findings match these filters.')).toBeVisible();
+  await page.getByLabel('Category').selectOption('bug');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(search).toHaveValue('');
+  await expect(page.getByLabel('Severity')).toHaveValue('');
+  await expect(page.getByLabel('Category')).toHaveValue('');
+  await expect(page.getByText('Showing 2 of 2')).toBeVisible();
   await page.getByLabel('Severity').selectOption('low');
   await page.getByRole('button', { name: 'View diff' }).click();
   await expect(page.getByRole('region', { name: 'Refactor diff' })).toContainText('const total = 2;');
