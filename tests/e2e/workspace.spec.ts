@@ -54,6 +54,15 @@ test('register, review pasted code, filter findings, inspect a patch and sign in
   const download = await reportDownload;
   expect(download.suggestedFilename()).toBe('debugr-review.json');
   expect(JSON.parse(await readFile(await download.path(), 'utf8')).issues).toHaveLength(2);
+  const markdownDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download Markdown' }).click();
+  const markdown = await markdownDownload;
+  expect(markdown.suggestedFilename()).toBe('debugr-review.md');
+  const reportText = await readFile(await markdown.path(), 'utf8');
+  expect(reportText).toContain('app.ts:1');
+  expect(reportText).toContain('A debugger statement remains in the source.');
+  expect(reportText).toContain('Declare total with const.');
+  expect(reportText).not.toContain('var total = 2;');
   await page.getByLabel('Severity').selectOption('high');
   await expect(page.getByText('No findings match these filters.')).toBeVisible();
   await page.getByLabel('Category').selectOption('bug');

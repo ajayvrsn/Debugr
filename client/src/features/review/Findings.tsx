@@ -8,12 +8,15 @@ import {
   type ReviewResult,
 } from '../../../../shared/review';
 import { Loading } from '../../components/layout/Loading';
+import { reviewMarkdown } from './markdown';
 
-export function downloadReport(report: ReviewResult) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }));
+export function downloadReport(report: ReviewResult, format: 'json' | 'md' = 'json') {
+  const text = format === 'md' ? reviewMarkdown(report) : JSON.stringify(report, null, 2);
+  const type = format === 'md' ? 'text/markdown;charset=utf-8' : 'application/json';
+  const url = URL.createObjectURL(new Blob([text], { type }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'debugr-review.json';
+  link.download = 'debugr-review.' + format;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -86,10 +89,16 @@ export function Findings({
               <p role="status">Gemini was unavailable. Showing static checks.</p>
             )}
             {report.historyWarning && <p role="status">{report.historyWarning}</p>}
-            <button className="text-button" onClick={() => downloadReport(report)}>
-              <Download size={14} aria-hidden="true" />
-              Download report
-            </button>
+            <div className="report-downloads">
+              <button className="text-button" onClick={() => downloadReport(report)}>
+                <Download size={14} aria-hidden="true" />
+                Download report (JSON)
+              </button>
+              <button className="text-button" onClick={() => downloadReport(report, 'md')}>
+                <Download size={14} aria-hidden="true" />
+                Download Markdown
+              </button>
+            </div>
           </div>
           <div className="review-filters">
             <label className="finding-search">
