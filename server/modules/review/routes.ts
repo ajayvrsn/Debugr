@@ -16,6 +16,7 @@ import { prepareFiles, runPipeline } from './pipeline.ts';
 const idSchema = z.coerce.number().int().min(1).max(2147483647);
 const pageSchema = z.object({
   before: idSchema.optional(),
+  q: z.string().trim().max(120).default(''),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 const missing = () => new AppError(404, 'REVIEW_NOT_FOUND', 'Review not found.');
@@ -63,8 +64,8 @@ export function reviewRoutes(db: Database, config: Config, usage: Usage, gemini?
     });
   }
   router.get('/reviews', async (req, res) => {
-    const { before, limit } = parse(pageSchema, req.query);
-    res.json(await history.list(authenticatedUser(res).id, before ?? null, limit));
+    const { before, limit, q } = parse(pageSchema, req.query);
+    res.json(await history.list(authenticatedUser(res).id, before ?? null, limit, q));
   });
   router.get('/reviews/:id', async (req, res) => {
     const result = await history.get(authenticatedUser(res).id, parse(idSchema, req.params.id));

@@ -11,7 +11,7 @@ Debugr is a repository-aware code review and debugging workspace. It helps devel
 - Use **Copy visible findings** to share only the current matches as plain text, including file locations, severity, source and suggestions.
 - Download a review as JSON or Markdown. The Markdown version lists locations, messages and suggestions without source evidence or patch bodies.
 - Inspect evidence for static rule matches and unverified Gemini suggestions, then preview and copy anchored edits.
-- Enable server-side review history or remember a workspace in the current browser. Both settings are off by default.
+- Enable server-side review history or remember a workspace in the current browser. Both settings are off by default. In **Review history**, search saved summaries, review modes or file paths from findings across all pages.
 
 ## Architecture
 

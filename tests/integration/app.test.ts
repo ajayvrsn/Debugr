@@ -242,6 +242,29 @@ test('handles review history ownership, deletion, Gemini output failure and sess
   assert.equal((await review(other.cookie)).status, 200);
 });
 
+test('searches the signed-in user’s saved reviews before pagination', async () => {
+  const owner = await register('searcher');
+  const other = await register('outside');
+  const first = await (await review(owner.cookie, { saveHistory: true })).json();
+  const second = await (await review(owner.cookie, { saveHistory: true })).json();
+  const list = async (query: string, cookie = owner.cookie) =>
+    (await send('/api/reviews?' + query, { headers: { Cookie: cookie } })).json();
+  const page = await list('q=APP.TS&limit=1');
+  assert.equal(page.items[0].id, second.historyId);
+  assert.equal(page.next, second.historyId);
+  const rest = await list('q=APP.TS&limit=1&before=' + page.next);
+  assert.equal(rest.items[0].id, first.historyId);
+  assert.equal(rest.next, undefined);
+  assert.equal((await list('q=block+scoping')).items.length, 2);
+  assert.equal((await list('q=ANALYZE')).items.length, 2);
+  assert.equal((await list('q=%25')).items.length, 0);
+  assert.equal((await list('q=app.ts', other.cookie)).items.length, 0);
+  assert.equal(
+    (await send('/api/reviews?q=' + 'a'.repeat(121), { headers: { Cookie: owner.cookie } })).status,
+    400,
+  );
+});
+
 test('rejects concurrent review requests and atomically enforces shared usage windows', async () => {
   const { cookie } = await register('concurrent');
   let resume: () => void = () => undefined;

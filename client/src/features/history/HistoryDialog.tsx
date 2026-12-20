@@ -12,6 +12,8 @@ interface Page {
 
 export function HistoryDialog({ onClose }: { onClose: () => void }) {
   const [list, setList] = useState<Page>();
+  const [draft, setDraft] = useState('');
+  const [query, setQuery] = useState('');
   const [active, setActive] = useState<{ entry: HistoryEntry; report: ReviewResult }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -34,9 +36,13 @@ export function HistoryDialog({ onClose }: { onClose: () => void }) {
     }
   }
 
-  function page(before?: number) {
+  function page(before?: number, search = query) {
     return run(async (signal) => {
-      const data = await api<Page>(before ? `/api/reviews?before=${before}` : '/api/reviews', { signal });
+      const params = new URLSearchParams();
+      if (before) params.set('before', String(before));
+      if (search) params.set('q', search);
+      const data = await api<Page>(params.size ? `/api/reviews?${params}` : '/api/reviews', { signal });
+      setQuery(search);
       setList((previous) => ({
         items: [...(before ? (previous?.items ?? []) : []), ...data.items],
         next: data.next,
@@ -67,9 +73,49 @@ export function HistoryDialog({ onClose }: { onClose: () => void }) {
         </>
       ) : (
         <>
-          {list && !list.items.length && (
+          <form
+            className="history-search"
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void page(undefined, draft.trim());
+            }}
+          >
+            <input
+              type="search"
+              aria-label="Search review history"
+              placeholder="Summary, mode or file path"
+              maxLength={120}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+            />
+            <button className="button" disabled={busy}>
+              Search
+            </button>
+            {(query || draft) && (
+              <button
+                className="text-button"
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setDraft('');
+                  if (query) void page(undefined, '');
+                }}
+              >
+                Clear
+              </button>
+            )}
+          </form>
+          {query && (
+            <p className="history-query" role="status">
+              Results for “{query}”
+            </p>
+          )}
+          {list && !list.items.length && !list.next && (
             <p className="findings-status">
-              No saved reviews. Enable review history in Settings to save future reports.
+              {query
+                ? 'No saved reviews match your search.'
+                : 'No saved reviews. Enable review history in Settings to save future reports.'}
             </p>
           )}
           {list && (
@@ -86,7 +132,10 @@ export function HistoryDialog({ onClose }: { onClose: () => void }) {
                       })
                     }
                   >
-                    {new Date(entry.createdAt).toLocaleString()} · {entry.mode} · {entry.count} findings
+                    <span>
+                      {new Date(entry.createdAt).toLocaleString()} · {entry.mode} · {entry.count} findings
+                      <span className="history-summary">{entry.summary}</span>
+                    </span>
                   </button>
                   <button
                     className="button"
