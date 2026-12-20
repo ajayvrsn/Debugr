@@ -5,6 +5,7 @@ Debugr is a repository-aware code review and debugging workspace. It helps devel
 ## Features
 
 - Sign in with email and password or Google. Paste code, drop individual files, upload a ZIP, or import a public GitHub repository. Authorized GitHub imports and pull request review are optional.
+- Search the file explorer by name, folder path or repository. Filtering keeps your active file and review context intact. Press **Escape** in the search field to show all files.
 - Run **Analyze** for a broad review or **Debug** for functional issues. Select related files as context and review up to ten targets in a request. Pull request review prioritizes added lines when GitHub supplies a usable diff.
 - Press **Ctrl+Enter** (macOS **⌘+Enter**) to analyze the active file. Add **Shift** to debug it. Shortcuts pause while typing in a field, using a dialog or running a review.
 - Search findings by file path, message or suggestion in a live or saved review. Combine the search with severity and category filters. **Clear filters** keeps your file selection, and downloads include all findings.

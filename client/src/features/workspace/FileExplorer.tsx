@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { FileCode, Folder, GitFork, Loader2, Plus, X } from 'lucide-react';
 import type { WorkspaceFile } from './useFiles';
 
@@ -90,8 +91,16 @@ function Rows({ tree, props }: { tree: Tree; props: Props }) {
 }
 
 export function FileExplorer(props: Props) {
+  const [search, setSearch] = useState('');
+  const query = search.trim().toLowerCase();
+  const lastFileId = props.files.at(-1)?.id;
+  useEffect(() => setSearch(''), [lastFileId]);
+  const visible = props.files.filter(
+    (file) =>
+      !query || file.path.toLowerCase().includes(query) || file.group?.name.toLowerCase().includes(query),
+  );
   const groups = new Map<string, WorkspaceFile[]>();
-  for (const file of props.files) {
+  for (const file of visible) {
     const key = file.group?.id ?? '';
     const group = groups.get(key) ?? [];
     group.push(file);
@@ -123,7 +132,31 @@ export function FileExplorer(props: Props) {
         </div>
       </div>
       {!props.files.length && <p className="files-empty">No files imported</p>}
-      <div className="explorer-groups">
+      {props.files.length > 0 && (
+        <div className="file-search">
+          <input
+            type="search"
+            aria-label="Find workspace files"
+            placeholder="Find files or folders"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setSearch('');
+            }}
+          />
+          {search && (
+            <div>
+              <span role="status">
+                {visible.length ? `${visible.length} of ${props.files.length} files` : 'No matching files'}
+              </span>
+              <button className="text-button" onClick={() => setSearch('')}>
+                Clear search
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      <div className="explorer-groups" key={query}>
         {[...groups].map(([id, files]) =>
           id ? (
             <details key={id} open>

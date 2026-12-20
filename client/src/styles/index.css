@@ -40,6 +40,9 @@ button:disabled { cursor: default; }
 .workspace-dialog textarea { font: 13px/1.45 var(--mono); resize: vertical; }
 .archive-picker { display: grid; gap: 6px; }
 .archive-picker input { max-width: 100%; }
+.file-search { padding: 8px 13px; font-size: 12px; color: var(--muted); }
+.file-search input { width: 100%; min-width: 0; padding: 6px 8px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.file-search > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .explorer-groups { min-height: 0; overflow: auto; }
 .folder-label { color: var(--muted); cursor: pointer; padding: 6px 8px; overflow-wrap: anywhere; }
 .folder-label svg { display: inline-block; margin: 0 5px; vertical-align: middle; }
